@@ -1,0 +1,164 @@
+{
+  "entities": {
+    "FarmSite": {
+      "title": "FarmSite",
+      "description": "A horticultural farm, commercial nursery, or landscape project site owned by an operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "location": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "areaSqm": { "type": "number" },
+        "climateZone": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "soilType": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "primaryPurpose": {
+          "type": "string",
+          "enum": ["Commercial Nursery", "Landscape Project", "Crop Production", "Botanical Estate"]
+        },
+        "zones": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "location", "areaSqm", "climateZone", "soilType", "primaryPurpose", "zones", "createdAt", "updatedAt"]
+    },
+    "PlantSpecimen": {
+      "title": "PlantSpecimen",
+      "description": "Tracked plant specimen or crop lot belonging to a farm site.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "zoneName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "commonName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "botanicalName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "family": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "classification": {
+          "type": "string",
+          "enum": ["Tree", "Shrub", "Perennial", "Annual", "Turfgrass", "Succulent", "Climber", "Vegetable/Herb", "Fern/Palm"]
+        },
+        "quantity": { "type": "number" },
+        "sunlight": { "type": "string", "enum": ["Full Sun", "Partial Shade", "Full Shade"] },
+        "waterNeeds": { "type": "string", "enum": ["Low", "Moderate", "High"] },
+        "soilPhRange": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "healthStatus": { "type": "string", "enum": ["Thriving", "Attention Needed", "Quarantine"] },
+        "uses": { "type": "array" },
+        "careNotes": { "type": "string", "maxLength": 1000 },
+        "qrCodeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmId", "zoneName", "commonName", "botanicalName", "family", "classification", "quantity", "sunlight", "waterNeeds", "soilPhRange", "healthStatus", "uses", "careNotes", "qrCodeId", "createdAt", "updatedAt"]
+    },
+    "CareLogEntry": {
+      "title": "CareLogEntry",
+      "description": "Horticulture care and treatment log entry for watering, fertilizing, pruning, or pest control.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "specimenName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actionType": {
+          "type": "string",
+          "enum": ["Watering", "Fertilizing", "Pruning", "Pest Treatment", "Repotting", "Soil Amendment", "Harvest"]
+        },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "performedAt": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nextDueDate": { "type": "string", "maxLength": 64 },
+        "completed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmId", "specimenName", "actionType", "notes", "performedAt", "completed", "createdAt"]
+    },
+    "HorticultureNote": {
+      "title": "HorticultureNote",
+      "description": "Important horticulture field observations, soil amendments, and seasonal notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["Soil & Compost", "Frost & Weather", "Propagation", "Irrigation", "Pest Watch", "General"]
+        },
+        "content": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmId", "title", "category", "content", "pinned", "createdAt", "updatedAt"]
+    },
+    "DiagnosticRecord": {
+      "title": "DiagnosticRecord",
+      "description": "AI plant pest and disease diagnostic report with IPM control protocols.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "plantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "diagnosisName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "scientificName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "severity": { "type": "string", "enum": ["Low", "Moderate", "High", "Critical"] },
+        "confidencePercent": { "type": "number" },
+        "observedSymptoms": { "type": "array" },
+        "organicControlProtocol": { "type": "array" },
+        "chemicalIpmProtocol": { "type": "array" },
+        "preventiveCare": { "type": "array" },
+        "quarantineRecommended": { "type": "boolean" },
+        "spreadRiskNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmId", "plantName", "diagnosisName", "scientificName", "category", "severity", "confidencePercent", "quarantineRecommended", "spreadRiskNotes", "createdAt"]
+    },
+    "NurseryPlacement": {
+      "title": "NurseryPlacement",
+      "description": "Nursery bay bench slot assignment for propagation and dispatch planning.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "farmId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bayName": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "row": { "type": "number" },
+        "col": { "type": "number" },
+        "plantName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "botanicalName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "microclimateZone": {
+          "type": "string",
+          "enum": ["Full Sun Bench", "Filtered Shade", "Mist Propagation", "Hardening Off"]
+        },
+        "potSize": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "lotQuantity": { "type": "number" },
+        "readinessStatus": { "type": "string", "enum": ["Rooting", "Growing", "Ready for Dispatch"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "farmId", "bayName", "row", "col", "plantName", "botanicalName", "microclimateZone", "potSize", "lotQuantity", "readinessStatus", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/farms/{farmId}": {
+      "schema": { "$ref": "#/entities/FarmSite" },
+      "description": "User-owned farms, nurseries, and landscape sites."
+    },
+    "/specimens/{specimenId}": {
+      "schema": { "$ref": "#/entities/PlantSpecimen" },
+      "description": "Tracked plant specimens and crop lots linked to a farm."
+    },
+    "/careLogs/{logId}": {
+      "schema": { "$ref": "#/entities/CareLogEntry" },
+      "description": "Horticultural care logs and upcoming task reminders."
+    },
+    "/horticultureNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/HorticultureNote" },
+      "description": "Field notes and horticultural best-practice records."
+    },
+    "/diagnostics/{diagnosticId}": {
+      "schema": { "$ref": "#/entities/DiagnosticRecord" },
+      "description": "AI pest and disease diagnosis records."
+    },
+    "/nurseryPlacements/{placementId}": {
+      "schema": { "$ref": "#/entities/NurseryPlacement" },
+      "description": "Nursery bench grid placements and microclimate assignments."
+    }
+  }
+}

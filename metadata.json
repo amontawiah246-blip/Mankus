@@ -1,0 +1,6 @@
+{
+  "name": "Mumku Horticulture & Landscape Studio",
+  "description": "Professional horticulture operations, AI plant & disease diagnostics, automated IoT sensor analytics, predictive yield modeling, landscape quantity calculator, mechanical CAD sketch converter, and offline-ready multi-farm management.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,278 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(ownerId) {
+      return isSignedIn() && request.auth.uid == ownerId;
+    }
+
+    function ownsFarm(farmId) {
+      return isSignedIn() &&
+        isValidId(farmId) &&
+        exists(/databases/$(database)/documents/farms/$(farmId)) &&
+        get(/databases/$(database)/documents/farms/$(farmId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidFarm(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'location', 'areaSqm', 'climateZone',
+          'soilType', 'primaryPurpose', 'zones', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'location', 'areaSqm', 'climateZone',
+          'soilType', 'primaryPurpose', 'zones', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.location is string && data.location.size() >= 1 && data.location.size() <= 160 &&
+        data.areaSqm is number && data.areaSqm > 0 && data.areaSqm <= 10000000 &&
+        data.climateZone is string && data.climateZone.size() >= 1 && data.climateZone.size() <= 64 &&
+        data.soilType is string && data.soilType.size() >= 1 && data.soilType.size() <= 64 &&
+        data.primaryPurpose in ['Commercial Nursery', 'Landscape Project', 'Crop Production', 'Botanical Estate'] &&
+        data.zones is list && data.zones.size() >= 1 && data.zones.size() <= 30 &&
+        data.zones[0] is string && data.zones[0].size() <= 80 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSpecimen(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'zoneName', 'commonName', 'botanicalName',
+          'family', 'classification', 'quantity', 'sunlight', 'waterNeeds',
+          'soilPhRange', 'healthStatus', 'uses', 'careNotes', 'qrCodeId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'farmId', 'zoneName', 'commonName', 'botanicalName',
+          'family', 'classification', 'quantity', 'sunlight', 'waterNeeds',
+          'soilPhRange', 'healthStatus', 'uses', 'careNotes', 'qrCodeId',
+          'lastWateredAt', 'nextCareDueAt', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.farmId) &&
+        data.zoneName is string && data.zoneName.size() >= 1 && data.zoneName.size() <= 80 &&
+        data.commonName is string && data.commonName.size() >= 1 && data.commonName.size() <= 120 &&
+        data.botanicalName is string && data.botanicalName.size() >= 1 && data.botanicalName.size() <= 140 &&
+        data.family is string && data.family.size() >= 1 && data.family.size() <= 80 &&
+        data.classification in ['Tree', 'Shrub', 'Perennial', 'Annual', 'Turfgrass', 'Succulent', 'Climber', 'Vegetable/Herb', 'Fern/Palm'] &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 1000000 &&
+        data.sunlight in ['Full Sun', 'Partial Shade', 'Full Shade'] &&
+        data.waterNeeds in ['Low', 'Moderate', 'High'] &&
+        data.soilPhRange is string && data.soilPhRange.size() >= 1 && data.soilPhRange.size() <= 32 &&
+        data.healthStatus in ['Thriving', 'Attention Needed', 'Quarantine'] &&
+        data.uses is list && data.uses.size() <= 20 &&
+        (data.uses.size() == 0 || data.uses[0] is string) &&
+        data.careNotes is string && data.careNotes.size() <= 1000 &&
+        data.qrCodeId is string && data.qrCodeId.size() >= 1 && data.qrCodeId.size() <= 128 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCareLog(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'specimenName', 'actionType',
+          'notes', 'performedAt', 'completed', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'farmId', 'specimenId', 'specimenName', 'actionType',
+          'notes', 'performedAt', 'nextDueDate', 'completed', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.farmId) &&
+        data.specimenName is string && data.specimenName.size() >= 1 && data.specimenName.size() <= 120 &&
+        data.actionType in ['Watering', 'Fertilizing', 'Pruning', 'Pest Treatment', 'Repotting', 'Soil Amendment', 'Harvest'] &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.performedAt is string && data.performedAt.size() >= 1 && data.performedAt.size() <= 64 &&
+        data.completed is bool &&
+        (!('nextDueDate' in data) || (data.nextDueDate is string && data.nextDueDate.size() <= 64)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'title', 'category', 'content', 'pinned', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'farmId', 'title', 'category', 'content', 'pinned', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.farmId) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.category in ['Soil & Compost', 'Frost & Weather', 'Propagation', 'Irrigation', 'Pest Watch', 'General'] &&
+        data.content is string && data.content.size() >= 1 && data.content.size() <= 3000 &&
+        data.pinned is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDiagnostic(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'plantName', 'diagnosisName', 'scientificName',
+          'category', 'severity', 'confidencePercent', 'quarantineRecommended',
+          'spreadRiskNotes', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'farmId', 'plantName', 'diagnosisName', 'scientificName',
+          'category', 'severity', 'confidencePercent', 'observedSymptoms',
+          'organicControlProtocol', 'chemicalIpmProtocol', 'preventiveCare',
+          'quarantineRecommended', 'spreadRiskNotes', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.farmId) &&
+        data.plantName is string && data.plantName.size() >= 1 && data.plantName.size() <= 120 &&
+        data.diagnosisName is string && data.diagnosisName.size() >= 1 && data.diagnosisName.size() <= 140 &&
+        data.scientificName is string && data.scientificName.size() >= 1 && data.scientificName.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 64 &&
+        data.severity in ['Low', 'Moderate', 'High', 'Critical'] &&
+        data.confidencePercent is number && data.confidencePercent >= 0 && data.confidencePercent <= 100 &&
+        data.quarantineRecommended is bool &&
+        data.spreadRiskNotes is string && data.spreadRiskNotes.size() <= 1000 &&
+        (!('observedSymptoms' in data) || (data.observedSymptoms is list && data.observedSymptoms.size() <= 20)) &&
+        (!('organicControlProtocol' in data) || (data.organicControlProtocol is list && data.organicControlProtocol.size() <= 20)) &&
+        (!('chemicalIpmProtocol' in data) || (data.chemicalIpmProtocol is list && data.chemicalIpmProtocol.size() <= 20)) &&
+        (!('preventiveCare' in data) || (data.preventiveCare is list && data.preventiveCare.size() <= 20)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidNurseryPlacement(data) {
+      return data.keys().hasAll([
+          'ownerId', 'farmId', 'bayName', 'row', 'col', 'plantName',
+          'botanicalName', 'microclimateZone', 'potSize', 'lotQuantity',
+          'readinessStatus', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'farmId', 'bayName', 'row', 'col', 'plantName',
+          'botanicalName', 'microclimateZone', 'potSize', 'lotQuantity',
+          'readinessStatus', 'createdAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isValidId(data.farmId) &&
+        data.bayName is string && data.bayName.size() >= 1 && data.bayName.size() <= 64 &&
+        data.row is number && data.row >= 1 && data.row <= 20 &&
+        data.col is number && data.col >= 1 && data.col <= 20 &&
+        data.plantName is string && data.plantName.size() >= 1 && data.plantName.size() <= 120 &&
+        data.botanicalName is string && data.botanicalName.size() >= 1 && data.botanicalName.size() <= 140 &&
+        data.microclimateZone in ['Full Sun Bench', 'Filtered Shade', 'Mist Propagation', 'Hardening Off'] &&
+        data.potSize is string && data.potSize.size() >= 1 && data.potSize.size() <= 40 &&
+        data.lotQuantity is number && data.lotQuantity >= 1 && data.lotQuantity <= 100000 &&
+        data.readinessStatus in ['Rooting', 'Growing', 'Ready for Dispatch'] &&
+        data.createdAt is timestamp;
+    }
+
+    match /farms/{farmId} {
+      allow get: if isValidId(farmId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(farmId) && isValidFarm(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(farmId) && isValidFarm(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'location', 'areaSqm', 'climateZone', 'soilType', 'primaryPurpose', 'zones', 'updatedAt'
+        ]);
+      allow delete: if isValidId(farmId) && isOwner(existing().ownerId);
+    }
+
+    match /specimens/{specimenId} {
+      allow get: if isValidId(specimenId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(specimenId) && isValidSpecimen(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+        ownsFarm(incoming().farmId);
+      allow update: if isSignedIn() && isValidId(specimenId) && isValidSpecimen(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().farmId == existing().farmId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'zoneName', 'quantity', 'healthStatus', 'careNotes', 'lastWateredAt', 'nextCareDueAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(specimenId) && isOwner(existing().ownerId);
+    }
+
+    match /careLogs/{logId} {
+      allow get: if isValidId(logId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(logId) && isValidCareLog(incoming()) &&
+        incoming().createdAt == request.time &&
+        ownsFarm(incoming().farmId);
+      allow update: if isSignedIn() && isValidId(logId) && isValidCareLog(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().farmId == existing().farmId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'notes', 'nextDueDate']);
+      allow delete: if isValidId(logId) && isOwner(existing().ownerId);
+    }
+
+    match /horticultureNotes/{noteId} {
+      allow get: if isValidId(noteId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(noteId) && isValidNote(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time &&
+        ownsFarm(incoming().farmId);
+      allow update: if isSignedIn() && isValidId(noteId) && isValidNote(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().farmId == existing().farmId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'content', 'pinned', 'updatedAt']);
+      allow delete: if isValidId(noteId) && isOwner(existing().ownerId);
+    }
+
+    match /diagnostics/{diagnosticId} {
+      allow get: if isValidId(diagnosticId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(diagnosticId) && isValidDiagnostic(incoming()) &&
+        incoming().createdAt == request.time &&
+        ownsFarm(incoming().farmId);
+      allow update: if false;
+      allow delete: if isValidId(diagnosticId) && isOwner(existing().ownerId);
+    }
+
+    match /nurseryPlacements/{placementId} {
+      allow get: if isValidId(placementId) && isOwner(existing().ownerId);
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(placementId) && isValidNurseryPlacement(incoming()) &&
+        incoming().createdAt == request.time &&
+        ownsFarm(incoming().farmId);
+      allow update: if isSignedIn() && isValidId(placementId) && isValidNurseryPlacement(incoming()) &&
+        isOwner(existing().ownerId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().farmId == existing().farmId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['readinessStatus', 'lotQuantity', 'potSize']);
+      allow delete: if isValidId(placementId) && isOwner(existing().ownerId);
+    }
+  }
+}
